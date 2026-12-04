@@ -792,3 +792,47 @@ html, body {
     display: none;
   }
 }
+
+/* Mobile Landscape: Keep all right-side circular buttons visible without vertical clipping */
+@media (orientation: landscape) and (max-height: 480px) {
+  .top-left-hud {
+    top: 10px;
+    left: 12px;
+  }
+
+  .location-pill-card {
+    padding: 5px 11px 5px 8px;
+  }
+
+  .location-pill-name {
+    font-size: 12px;
+  }
+
+  .home-pill-btn {
+    padding: 6px 10px;
+    font-size: 11.5px;
+  }
+
+  .right-controls-stack {
+    top: 50%;
+    right: 10px;
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    gap: 6px;
+  }
+
+  .circle-ctrl-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .bottom-carousel-bar {
+    bottom: 8px;
+    padding: 5px 8px;
+  }
+
+  .scene-thumb-card {
+    flex: 0 0 58px;
+    height: 36px;
+  }
+}

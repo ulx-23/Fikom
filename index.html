@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Virtual Tour 360° — Fakultas Ilmu Komputer Universitas Almuslim</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23059669'/%3E%3Ctext x='32' y='40' font-family='Arial,sans-serif' font-size='22' font-weight='bold' text-anchor='middle' fill='white'%3E360%3C/text%3E%3C/svg%3E">
   <link rel="preload" as="image" href="./hero-campus.jpg">
@@ -339,9 +339,27 @@
           });
       });
 
-      // Subtle parallax on desktop
+      // Subtle parallax only on wide landscape desktop with mouse pointer
+      var desktopParallaxQuery = window.matchMedia('(orientation: landscape) and (min-width: 900px) and (hover: hover)');
       var targetX = 0, targetY = 0, currentX = 0, currentY = 0, rafId = null;
+
+      function resetParallaxTransform() {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        targetX = 0;
+        targetY = 0;
+        currentX = 0;
+        currentY = 0;
+        if (bgImage) bgImage.style.transform = '';
+      }
+
       function animateParallax() {
+        if (!desktopParallaxQuery.matches) {
+          resetParallaxTransform();
+          return;
+        }
         currentX += (targetX - currentX) * 0.08;
         currentY += (targetY - currentY) * 0.08;
         if (bgImage) {
@@ -356,11 +374,16 @@
       }
 
       window.addEventListener('mousemove', function (e) {
-        if (window.innerWidth < 768) return;
+        if (!desktopParallaxQuery.matches) return;
         targetX = (e.clientX / window.innerWidth - 0.5) * 2;
         targetY = (e.clientY / window.innerHeight - 0.5) * 2;
         if (!rafId) rafId = requestAnimationFrame(animateParallax);
       }, { passive: true });
+
+      window.addEventListener('resize', function () {
+        if (!desktopParallaxQuery.matches) resetParallaxTransform();
+      });
+      window.addEventListener('orientationchange', resetParallaxTransform);
     })();
   </script>
 </body>

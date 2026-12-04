@@ -12,6 +12,15 @@
       ]
     },
     {
+      "source": "/hero-campus.jpg",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800"
+        }
+      ]
+    },
+    {
       "source": "/vendor/(.*)",
       "headers": [
         {
@@ -21,7 +30,7 @@
       ]
     },
     {
-      "source": "/(index\\.html|app\\.js|style\\.css|tour-data\\.js|tour\\.json)",
+      "source": "/(index\\.html|tour\\.html|welcome\\.css|app\\.js|style\\.css|tour-data\\.js|tour\\.json)",
       "headers": [
         {
           "key": "Cache-Control",

@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Virtual Tour 360° — Fakultas Ilmu Komputer Universitas Almuslim</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23059669'/%3E%3Ctext x='32' y='40' font-family='Arial,sans-serif' font-size='22' font-weight='bold' text-anchor='middle' fill='white'%3E360%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+
+  <!-- WebGL Panorama Viewport (UNCHANGED) -->
+  <div id="pano"></div>
+
+  <!-- Top-Left Location Pill + Home Link — Matches Design (b) -->
+  <div class="top-left-hud">
+    <button type="button" class="location-pill-card" id="btnLocationPill" title="Klik untuk membuka Daftar Scene">
+      <svg class="location-pin-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M12 2C7.86 2 4.5 5.36 4.5 9.5C4.5 15.12 12 22 12 22C12 22 19.5 15.12 19.5 9.5C19.5 5.36 16.14 2 12 2Z" fill="#111827"/>
+        <circle cx="12" cy="9.5" r="3" fill="#FFFFFF"/>
+      </svg>
+      <span class="location-pill-name" id="sceneTitle">Memuat scene...</span>
+    </button>
+
+    <a href="./index.html" class="home-pill-btn" title="Kembali ke Halaman Awal (Beranda)">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 10.5L12 3l9 7.5"></path>
+        <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path>
+      </svg>
+      <span>Beranda</span>
+    </a>
+  </div>
+
+  <!-- Floor Plan Minimap Overlay (Optional, preserved if floor plans exist) -->
+  <div class="minimap-overlay" id="minimapOverlay" style="display: none;">
+    <div class="minimap-title">
+      <span id="minimapFloorName">Denah Lokasi</span>
+      <button class="circle-ctrl-btn" style="width:24px;height:24px;" id="closeMinimapBtn">✕</button>
+    </div>
+    <div class="minimap-canvas-wrapper" id="minimapWrapper">
+      <img id="minimapImg" class="minimap-img" src="" alt="Denah">
+      <div id="minimapMarkersContainer"></div>
+    </div>
+  </div>
+
+  <!-- Right-Side Vertical Circular Controls — Matches Design (b) -->
+  <aside class="right-controls-stack" aria-label="Kontrol Cepat Virtual Tour">
+    <!-- 1. Layar Penuh (Fullscreen) -->
+    <button type="button" class="circle-ctrl-btn" id="btnFullscreen" data-tooltip="Layar Penuh (Fullscreen)" aria-label="Layar Penuh">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8 3H5a2 2 0 0 0-2 2v3"></path>
+        <path d="M16 3h3a2 2 0 0 1 2 2v3"></path>
+        <path d="M8 21H5a2 2 0 0 1-2-2v-3"></path>
+        <path d="M16 21h3a2 2 0 0 0 2-2v-3"></path>
+      </svg>
+    </button>
+
+    <!-- 2. Perbesar (Zoom In) -->
+    <button type="button" class="circle-ctrl-btn" id="btnZoomIn" data-tooltip="Perbesar (Zoom In)" aria-label="Perbesar">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+    </button>
+
+    <!-- 3. Perkecil (Zoom Out) -->
+    <button type="button" class="circle-ctrl-btn" id="btnZoomOut" data-tooltip="Perkecil (Zoom Out)" aria-label="Perkecil">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+    </button>
+
+    <!-- 4. Reset Pandangan -->
+    <button type="button" class="circle-ctrl-btn" id="btnReset" data-tooltip="Reset Pandangan" aria-label="Reset Pandangan">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12a9 9 0 0 0-15.36-6.36L3 8"></path>
+        <polyline points="3 3 3 8 8 8"></polyline>
+        <path d="M3 12a9 9 0 0 0 15.36 6.36L21 16"></path>
+        <polyline points="21 21 21 16 16 16"></polyline>
+      </svg>
+    </button>
+
+    <!-- 5. Sensor Giroskop (Matches phone + side motion arcs icon in Design b & c) -->
+    <button type="button" class="circle-ctrl-btn" id="btnGyro" data-tooltip="Sensor Giroskop" aria-label="Sensor Giroskop">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="7.5" y="4" width="9" height="16" rx="2"></rect>
+        <path d="M4.2 8.5a6.5 6.5 0 0 0 0 7"></path>
+        <path d="M19.8 8.5a6.5 6.5 0 0 1 0 7"></path>
+      </svg>
+    </button>
+
+    <!-- 6. Galeri Thumbnail Bawah (Show / Hide Bottom Carousel) -->
+    <button type="button" class="circle-ctrl-btn" id="btnToggleCarousel" data-tooltip="Galeri Thumbnail Scene" aria-label="Tampilkan atau Sembunyikan Galeri Thumbnail" aria-expanded="false">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="4" width="18" height="16" rx="2.5"></rect>
+        <circle cx="8.5" cy="9.5" r="1.5"></circle>
+        <polyline points="21 15 16 10 6 20"></polyline>
+      </svg>
+    </button>
+
+    <!-- 7. Daftar Scene (Lokasi) — Opens Design (d) Modal -->
+    <button type="button" class="circle-ctrl-btn" id="btnToggleDrawer" data-tooltip="Daftar Scene (Lokasi)" aria-label="Daftar Scene">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="12 3 3 8 12 13 21 8 12 3"></polygon>
+        <polyline points="3 12.5 12 17.5 21 12.5"></polyline>
+        <polyline points="3 17 12 22 21 17"></polyline>
+      </svg>
+    </button>
+
+    <!-- 7. Kontrol Virtual Tour — Opens Design (c) Modal -->
+    <button type="button" class="circle-ctrl-btn" id="btnOpenControlsModal" data-tooltip="Kontrol Virtual Tour" aria-label="Kontrol Virtual Tour">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+      </svg>
+    </button>
+
+    <button type="button" class="circle-ctrl-btn" id="btnToggleMinimap" data-tooltip="Denah Lantai" style="display: none;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon></svg>
+    </button>
+  </aside>
+
+  <!-- Bottom-Center Horizontal Thumbnail Carousel — Hidden by default until toggled -->
+  <div class="bottom-carousel-bar hidden" id="bottomCarouselBar" aria-hidden="true">
+    <button type="button" class="carousel-close-badge" id="btnCloseCarousel" title="Sembunyikan Galeri" aria-label="Sembunyikan Galeri">✕</button>
+    <button type="button" class="carousel-nav-btn" id="btnPrevScene" title="Scene Sebelumnya" aria-label="Scene Sebelumnya">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="15 18 9 12 15 6"></polyline>
+      </svg>
+    </button>
+
+    <div class="carousel-thumbs-viewport" id="sceneDrawer">
+      <!-- Populated dynamically by app.js -->
+    </div>
+
+    <button type="button" class="carousel-nav-btn" id="btnNextScene" title="Scene Berikutnya" aria-label="Scene Berikutnya">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="9 18 15 12 9 6"></polyline>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Dialog (c): Rancangan Fitur Kontrol Virtual Tour -->
+  <div class="ui-modal-backdrop" id="controlsModalBackdrop" aria-hidden="true">
+    <div class="ui-modal-card controls-modal-card" role="dialog" aria-labelledby="controlsModalTitle">
+      <div class="ui-modal-header">
+        <div class="ui-modal-title-wrap">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <h2 id="controlsModalTitle">Kontrol Virtual Tour</h2>
+        </div>
+        <button type="button" class="ui-modal-close" id="closeControlsModal" aria-label="Tutup">✕</button>
+      </div>
+
+      <div class="controls-list-body">
+        <button type="button" class="control-row-btn" id="ctrlRowFullscreen">
+          <span class="control-row-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"></path><path d="M16 3h3a2 2 0 0 1 2 2v3"></path><path d="M8 21H5a2 2 0 0 1-2-2v-3"></path><path d="M16 21h3a2 2 0 0 0 2-2v-3"></path></svg>
+          </span>
+          <span class="control-row-label">Layar Penuh (Fullscreen)</span>
+        </button>
+
+        <button type="button" class="control-row-btn" id="ctrlRowZoomIn">
+          <span class="control-row-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          </span>
+          <span class="control-row-label">Perbesar (Zoom In)</span>
+        </button>
+
+        <button type="button" class="control-row-btn" id="ctrlRowZoomOut">
+          <span class="control-row-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          </span>
+          <span class="control-row-label">Perkecil (Zoom Out)</span>
+        </button>
+
+        <button type="button" class="control-row-btn" id="ctrlRowReset">
+          <span class="control-row-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-15.36-6.36L3 8"></path><polyline points="3 3 3 8 8 8"></polyline><path d="M3 12a9 9 0 0 0 15.36 6.36L21 16"></path><polyline points="21 21 21 16 16 16"></polyline></svg>
+          </span>
+          <span class="control-row-label">Reset Pandangan</span>
+        </button>
+
+        <button type="button" class="control-row-btn" id="btnAutorotate">
+          <span class="control-row-icon">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><polygon points="7,4.5 20,12 7,19.5"></polygon></svg>
+          </span>
+          <span class="control-row-label">Putar Otomatis (Autoplay)</span>
+        </button>
+
+        <button type="button" class="control-row-btn" id="ctrlRowGyro">
+          <span class="control-row-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="7.5" y="4" width="9" height="16" rx="2"></rect><path d="M4.2 8.5a6.5 6.5 0 0 0 0 7"></path><path d="M19.8 8.5a6.5 6.5 0 0 1 0 7"></path></svg>
+          </span>
+          <span class="control-row-label">Sensor Giroskop</span>
+        </button>
+
+        <button type="button" class="control-row-btn" id="ctrlRowCarousel">
+          <span class="control-row-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"></rect><circle cx="8.5" cy="9.5" r="1.5"></circle><polyline points="21 15 16 10 6 20"></polyline></svg>
+          </span>
+          <span class="control-row-label">Galeri Thumbnail Bawah</span>
+        </button>
+
+        <button type="button" class="control-row-btn" id="ctrlRowSceneList">
+          <span class="control-row-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 3 3 8 12 13 21 8 12 3"></polygon><polyline points="3 12.5 12 17.5 21 12.5"></polyline><polyline points="3 17 12 22 21 17"></polyline></svg>
+          </span>
+          <span class="control-row-label">Daftar Scene (Lokasi)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dialog (d): Rancangan Daftar Scene (2 Columns, 1-5 & 6-10) -->
+  <div class="ui-modal-backdrop" id="sceneListModalBackdrop" aria-hidden="true">
+    <div class="ui-modal-card scene-list-modal-card" role="dialog" aria-labelledby="sceneListModalTitle">
+      <div class="ui-modal-header">
+        <div class="ui-modal-title-wrap">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+            <polyline points="2 12 12 17 22 12"></polyline>
+            <polyline points="2 17 12 22 22 17"></polyline>
+          </svg>
+          <h2 id="sceneListModalTitle">Daftar Scene</h2>
+        </div>
+        <button type="button" class="ui-modal-close" id="closeSceneListModal" aria-label="Tutup">✕</button>
+      </div>
+
+      <div class="scene-modal-columns" id="sceneModalColumns">
+        <!-- Populated dynamically by app.js -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Info Modal Dialog (for INFORMATION / MEDIA hotspots) -->
+  <div class="info-modal-backdrop" id="infoModalBackdrop">
+    <div class="info-modal-card">
+      <h3 class="info-modal-title" id="infoModalTitle">Informasi Hotspot</h3>
+      <p class="info-modal-text" id="infoModalText"></p>
+      <div id="infoModalMedia"></div>
+      <button class="info-modal-close" id="infoModalClose">Tutup</button>
+    </div>
+  </div>
+
+  <!-- Runtime Scripts -->
+  <script src="./vendor/marzipano.js"></script>
+  <script src="./tour-data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

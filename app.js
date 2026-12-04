@@ -34,6 +34,44 @@
   const infoModalText = document.getElementById('infoModalText');
   const infoModalClose = document.getElementById('infoModalClose');
   const infoModalMedia = document.getElementById('infoModalMedia');
+
+  // New Design (b, c, d) HUD & Modal Elements
+  const btnLocationPill = document.getElementById('btnLocationPill');
+  const bottomCarouselBar = document.getElementById('bottomCarouselBar');
+  const btnToggleCarousel = document.getElementById('btnToggleCarousel');
+  const btnCloseCarousel = document.getElementById('btnCloseCarousel');
+  const ctrlRowCarousel = document.getElementById('ctrlRowCarousel');
+  const btnPrevScene = document.getElementById('btnPrevScene');
+  const btnNextScene = document.getElementById('btnNextScene');
+  const btnOpenControlsModal = document.getElementById('btnOpenControlsModal');
+  const controlsModalBackdrop = document.getElementById('controlsModalBackdrop');
+  const closeControlsModal = document.getElementById('closeControlsModal');
+  const ctrlRowFullscreen = document.getElementById('ctrlRowFullscreen');
+  const ctrlRowZoomIn = document.getElementById('ctrlRowZoomIn');
+  const ctrlRowZoomOut = document.getElementById('ctrlRowZoomOut');
+  const ctrlRowReset = document.getElementById('ctrlRowReset');
+  const ctrlRowGyro = document.getElementById('ctrlRowGyro');
+  const ctrlRowSceneList = document.getElementById('ctrlRowSceneList');
+  const sceneListModalBackdrop = document.getElementById('sceneListModalBackdrop');
+  const closeSceneListModal = document.getElementById('closeSceneListModal');
+  const sceneModalColumns = document.getElementById('sceneModalColumns');
+
+  function formatSceneTitle(name) {
+    const map = {
+      'Gerbang kampus': 'Gerbang Kampus',
+      'Halaman depan FIKOM': 'Halaman Depan FIKOM',
+      'Halaman Yayasan': 'Halaman Yayasan',
+      'Laboratorium komputer': 'Laboratorium Komputer',
+      'Perpustakaan UMUSLIM': 'Perpustakaan UMUSLIM',
+      'Program studi FIKOM': 'Program Studi FIKOM',
+      'Ruang Buku': 'Ruang Buku',
+      'Ruang Skripsi': 'Ruang Skripsi',
+      'Ruang yayasan': 'Ruang Yayasan',
+      'yayasan': 'Yayasan'
+    };
+    return map[name] || name;
+  }
+
   function escapeText(value) {
     const span = document.createElement('span');
     span.textContent = String(value || '');
@@ -551,58 +589,53 @@
     }
 
     // Update HUD
-    if (sceneTitleEl) sceneTitleEl.textContent = target.data.name;
+    if (sceneTitleEl) sceneTitleEl.textContent = formatSceneTitle(target.data.name);
     if (sceneCounterBtn) {
       sceneCounterBtn.textContent = (target.index + 1) + ' / ' + data.scenes.length + ' Scene';
     }
     if (sceneTypeBadgeEl) {
       sceneTypeBadgeEl.textContent = target.data.sceneType || 'OUTDOOR';
-      if (target.data.sceneType === 'INDOOR') {
-        sceneTypeBadgeEl.style.background = 'rgba(16, 185, 129, 0.2)';
-        sceneTypeBadgeEl.style.color = '#34d399';
-        sceneTypeBadgeEl.style.borderColor = 'rgba(16, 185, 129, 0.3)';
-      } else if (target.data.sceneType === 'TRANSITION') {
-        sceneTypeBadgeEl.style.background = 'rgba(245, 158, 11, 0.2)';
-        sceneTypeBadgeEl.style.color = '#fbbf24';
-        sceneTypeBadgeEl.style.borderColor = 'rgba(245, 158, 11, 0.3)';
-      } else {
-        sceneTypeBadgeEl.style.background = 'rgba(99, 102, 241, 0.2)';
-        sceneTypeBadgeEl.style.color = '#818cf8';
-        sceneTypeBadgeEl.style.borderColor = 'rgba(99, 102, 241, 0.3)';
-      }
     }
 
-    // Highlight active card in drawer
+    // Highlight active card in bottom carousel & keep centered
     const cards = document.querySelectorAll('.scene-thumb-card');
     cards.forEach(function (c) {
-      c.classList.toggle('active', c.getAttribute('data-id') === sceneId);
+      const isCurrent = c.getAttribute('data-id') === sceneId;
+      c.classList.toggle('active', isCurrent);
+      if (isCurrent && typeof c.scrollIntoView === 'function') {
+        try {
+          c.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        } catch (e) {}
+      }
+    });
+
+    // Highlight active item in Daftar Scene modal (Design d)
+    const modalItems = document.querySelectorAll('.scene-modal-item');
+    modalItems.forEach(function (item) {
+      item.classList.toggle('active', item.getAttribute('data-id') === sceneId);
     });
 
     // Update minimap active dot
     updateMinimapForScene(target.data);
   }
 
-  // Build Scene Drawer Cards
+  // Build Bottom Carousel Thumbnail Cards (Design b)
   function initSceneDrawer() {
     if (!sceneDrawerEl) return;
     sceneDrawerEl.innerHTML = '';
 
-    data.scenes.forEach(function (s) {
+    data.scenes.forEach(function (s, idx) {
       const card = document.createElement('div');
       card.className = 'scene-thumb-card';
       card.setAttribute('data-id', s.id);
+      card.title = (idx + 1) + '. ' + formatSceneTitle(s.name);
 
       const img = document.createElement('img');
       img.className = 'scene-thumb-img';
       img.src = s.thumbnailUrl || s.panoramaUrl;
-      img.alt = s.name;
-
-      const title = document.createElement('div');
-      title.className = 'scene-thumb-title';
-      title.textContent = s.name;
+      img.alt = formatSceneTitle(s.name);
 
       card.appendChild(img);
-      card.appendChild(title);
 
       card.addEventListener('click', function () {
         switchScene(s.id);
@@ -610,6 +643,48 @@
 
       sceneDrawerEl.appendChild(card);
     });
+  }
+
+  // Build 2-Column Daftar Scene Modal (Design d: 1-5 Left, 6-10 Right)
+  function initSceneListModal() {
+    if (!sceneModalColumns || !Array.isArray(data.scenes)) return;
+    sceneModalColumns.innerHTML = '';
+
+    const half = Math.ceil(data.scenes.length / 2);
+    const colLeft = document.createElement('div');
+    colLeft.className = 'scene-modal-col';
+    const colRight = document.createElement('div');
+    colRight.className = 'scene-modal-col';
+
+    data.scenes.forEach(function (s, idx) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'scene-modal-item';
+      btn.setAttribute('data-id', s.id);
+
+      const img = document.createElement('img');
+      img.className = 'scene-modal-thumb';
+      img.src = s.thumbnailUrl || s.panoramaUrl;
+      img.alt = formatSceneTitle(s.name);
+
+      const label = document.createElement('span');
+      label.className = 'scene-modal-name';
+      label.textContent = (idx + 1) + '. ' + formatSceneTitle(s.name);
+
+      btn.appendChild(img);
+      btn.appendChild(label);
+
+      btn.addEventListener('click', function () {
+        switchScene(s.id);
+        closeSceneModal();
+      });
+
+      if (idx < half) colLeft.appendChild(btn);
+      else colRight.appendChild(btn);
+    });
+
+    sceneModalColumns.appendChild(colLeft);
+    sceneModalColumns.appendChild(colRight);
   }
 
   // Floor Plan Minimap Logic
@@ -683,114 +758,152 @@
     });
   }
 
-  // Controls Event Listeners
-  if (btnZoomIn) {
-    btnZoomIn.addEventListener('click', function () {
-      if (!currentSceneData) return;
-      const view = scenesMap[currentSceneData.id].view;
-      view.setFov(Math.max(view.fov() - 0.15, 0.4));
+  // Controls Actions & Modal Helpers
+  function doZoomIn() {
+    if (!currentSceneData) return;
+    const view = scenesMap[currentSceneData.id].view;
+    view.setFov(Math.max(view.fov() - 0.15, 0.4));
+  }
+
+  function doZoomOut() {
+    if (!currentSceneData) return;
+    const view = scenesMap[currentSceneData.id].view;
+    view.setFov(Math.min(view.fov() + 0.15, 2.0));
+  }
+
+  function doResetView() {
+    if (!currentSceneData) return;
+    const view = scenesMap[currentSceneData.id].view;
+    view.setParameters({
+      yaw: currentSceneData.initialYaw || 0,
+      pitch: currentSceneData.initialPitch || 0,
+      fov: currentSceneData.initialFov || 1.05,
     });
   }
 
-  if (btnZoomOut) {
-    btnZoomOut.addEventListener('click', function () {
-      if (!currentSceneData) return;
-      const view = scenesMap[currentSceneData.id].view;
-      view.setFov(Math.min(view.fov() + 0.15, 2.0));
-    });
+  function doToggleFullscreen() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(function () {});
+    } else {
+      document.exitFullscreen().catch(function () {});
+    }
   }
 
-  if (btnReset) {
-    btnReset.addEventListener('click', function () {
-      if (!currentSceneData) return;
-      const view = scenesMap[currentSceneData.id].view;
-      view.setParameters({
-        yaw: currentSceneData.initialYaw || 0,
-        pitch: currentSceneData.initialPitch || 0,
-        fov: currentSceneData.initialFov || 1.05,
-      });
-    });
+  document.addEventListener('fullscreenchange', function () {
+    const active = Boolean(document.fullscreenElement);
+    if (btnFullscreen) btnFullscreen.classList.toggle('active', active);
+    if (ctrlRowFullscreen) ctrlRowFullscreen.classList.toggle('active', active);
+  });
+
+  function openControlsModal() {
+    if (sceneListModalBackdrop) sceneListModalBackdrop.classList.remove('active');
+    if (controlsModalBackdrop) controlsModalBackdrop.classList.add('active');
   }
+
+  function closeControlsModalFn() {
+    if (controlsModalBackdrop) controlsModalBackdrop.classList.remove('active');
+  }
+
+  function openSceneModal() {
+    if (controlsModalBackdrop) controlsModalBackdrop.classList.remove('active');
+    if (sceneListModalBackdrop) sceneListModalBackdrop.classList.add('active');
+  }
+
+  function closeSceneModal() {
+    if (sceneListModalBackdrop) sceneListModalBackdrop.classList.remove('active');
+  }
+
+  if (btnZoomIn) btnZoomIn.addEventListener('click', doZoomIn);
+  if (ctrlRowZoomIn) ctrlRowZoomIn.addEventListener('click', doZoomIn);
+
+  if (btnZoomOut) btnZoomOut.addEventListener('click', doZoomOut);
+  if (ctrlRowZoomOut) ctrlRowZoomOut.addEventListener('click', doZoomOut);
+
+  if (btnReset) btnReset.addEventListener('click', doResetView);
+  if (ctrlRowReset) ctrlRowReset.addEventListener('click', doResetView);
+
+  if (btnFullscreen) btnFullscreen.addEventListener('click', doToggleFullscreen);
+  if (ctrlRowFullscreen) ctrlRowFullscreen.addEventListener('click', doToggleFullscreen);
 
   if (btnAutorotate && autorotate) {
     btnAutorotate.addEventListener('click', function () {
       isAutorotating = !isAutorotating;
       if (isAutorotating) {
         viewer.startMovement(autorotate);
-        btnAutorotate.style.color = '#818cf8';
       } else {
         viewer.stopMovement();
-        btnAutorotate.style.color = '#d4d4d8';
       }
+      btnAutorotate.classList.toggle('active', isAutorotating);
     });
   }
 
-  if (btnGyro) {
-    btnGyro.addEventListener('click', function () {
-      if (!gyroMethod) {
-        try {
-          gyroMethod = new DeviceOrientationControlMethod();
-          controls.registerMethod('deviceOrientation', gyroMethod);
-        } catch (e) {
-          alert('Sensor giroskop tidak didukung pada browser atau perangkat ini.');
-          return;
-        }
-      }
-
-      if (isGyroActive) {
-        controls.disableMethod('deviceOrientation');
-        isGyroActive = false;
-        btnGyro.classList.remove('active');
-        btnGyro.style.color = '#d4d4d8';
+  function doToggleGyro() {
+    if (!gyroMethod) {
+      try {
+        gyroMethod = new DeviceOrientationControlMethod();
+        controls.registerMethod('deviceOrientation', gyroMethod);
+      } catch (e) {
+        alert('Sensor giroskop tidak didukung pada browser atau perangkat ini.');
         return;
       }
+    }
 
-      function enableGyro() {
-        if (!currentSceneData) return;
-        var view = scenesMap[currentSceneData.id].view;
-        gyroMethod.reset();
-        gyroMethod.getPitch(function(err, pitch) {
-          if (!err && typeof pitch === 'number') {
-            view.setPitch(pitch);
-          }
-        });
-        controls.enableMethod('deviceOrientation');
-        isGyroActive = true;
-        btnGyro.classList.add('active');
-        btnGyro.style.color = '#ffffff';
+    if (isGyroActive) {
+      controls.disableMethod('deviceOrientation');
+      isGyroActive = false;
+      if (btnGyro) btnGyro.classList.remove('active');
+      if (ctrlRowGyro) ctrlRowGyro.classList.remove('active');
+      return;
+    }
 
-        setTimeout(function() {
-          if (isGyroActive && !gyroMethod.hasReceivedData) {
-            console.info('Sensor fisik tidak mengirim data gerak (umum pada PC desktop). Gunakan smartphone atau Chrome DevTools Sensor.');
-          }
-        }, 1500);
-      }
-
-      if (window.isSecureContext === false && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
-        alert('Perhatian: Browser modern memerlukan HTTPS atau localhost untuk mengaktifkan sensor giroskop.');
-      }
-
-      if (window.DeviceOrientationEvent) {
-        if (typeof window.DeviceOrientationEvent.requestPermission === 'function') {
-          window.DeviceOrientationEvent.requestPermission()
-            .then(function(response) {
-              if (response === 'granted') {
-                enableGyro();
-              } else {
-                alert('Izin sensor gerak / giroskop ditolak.');
-              }
-            })
-            .catch(function(e) {
-              alert('Gagal meminta izin sensor giroskop: ' + (e && e.message ? e.message : 'Ditolak sistem.'));
-            });
-        } else {
-          enableGyro();
+    function enableGyro() {
+      if (!currentSceneData) return;
+      var view = scenesMap[currentSceneData.id].view;
+      gyroMethod.reset();
+      gyroMethod.getPitch(function(err, pitch) {
+        if (!err && typeof pitch === 'number') {
+          view.setPitch(pitch);
         }
+      });
+      controls.enableMethod('deviceOrientation');
+      isGyroActive = true;
+      if (btnGyro) btnGyro.classList.add('active');
+      if (ctrlRowGyro) ctrlRowGyro.classList.add('active');
+
+      setTimeout(function() {
+        if (isGyroActive && !gyroMethod.hasReceivedData) {
+          console.info('Sensor fisik tidak mengirim data gerak (umum pada PC desktop). Gunakan smartphone atau Chrome DevTools Sensor.');
+        }
+      }, 1500);
+    }
+
+    if (window.isSecureContext === false && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+      alert('Perhatian: Browser modern memerlukan HTTPS atau localhost untuk mengaktifkan sensor giroskop.');
+    }
+
+    if (window.DeviceOrientationEvent) {
+      if (typeof window.DeviceOrientationEvent.requestPermission === 'function') {
+        window.DeviceOrientationEvent.requestPermission()
+          .then(function(response) {
+            if (response === 'granted') {
+              enableGyro();
+            } else {
+              alert('Izin sensor gerak / giroskop ditolak.');
+            }
+          })
+          .catch(function(e) {
+            alert('Gagal meminta izin sensor giroskop: ' + (e && e.message ? e.message : 'Ditolak sistem.'));
+          });
       } else {
-        alert('Perangkat Anda tidak mendukung sensor giroskop (DeviceOrientation).');
+        enableGyro();
       }
-    });
+    } else {
+      alert('Perangkat Anda tidak mendukung sensor giroskop (DeviceOrientation).');
+    }
   }
+
+  if (btnGyro) btnGyro.addEventListener('click', doToggleGyro);
+  if (ctrlRowGyro) ctrlRowGyro.addEventListener('click', doToggleGyro);
 
   // Handle device orientation changes (Portrait <-> Landscape)
   window.addEventListener('orientationchange', function () {
@@ -800,9 +913,81 @@
     }, 250);
   });
 
-  if (btnToggleDrawer && sceneDrawerEl) {
-    btnToggleDrawer.addEventListener('click', function () {
-      sceneDrawerEl.classList.toggle('hidden');
+  // Carousel Prev / Next Scene Buttons (Design b)
+  if (btnPrevScene && Array.isArray(data.scenes) && data.scenes.length > 0) {
+    btnPrevScene.addEventListener('click', function () {
+      const currIdx = currentSceneData ? scenesMap[currentSceneData.id].index : 0;
+      const prevIdx = (currIdx - 1 + data.scenes.length) % data.scenes.length;
+      switchScene(data.scenes[prevIdx].id);
+    });
+  }
+
+  if (btnNextScene && Array.isArray(data.scenes) && data.scenes.length > 0) {
+    btnNextScene.addEventListener('click', function () {
+      const currIdx = currentSceneData ? scenesMap[currentSceneData.id].index : 0;
+      const nextIdx = (currIdx + 1) % data.scenes.length;
+      switchScene(data.scenes[nextIdx].id);
+    });
+  }
+
+  function setCarouselVisible(visible) {
+    if (!bottomCarouselBar) return;
+    bottomCarouselBar.classList.toggle('hidden', !visible);
+    bottomCarouselBar.setAttribute('aria-hidden', visible ? 'false' : 'true');
+    if (btnToggleCarousel) {
+      btnToggleCarousel.classList.toggle('active', visible);
+      btnToggleCarousel.setAttribute('aria-expanded', visible ? 'true' : 'false');
+    }
+    if (ctrlRowCarousel) {
+      ctrlRowCarousel.classList.toggle('active', visible);
+    }
+    if (visible && currentSceneData) {
+      const activeCard = sceneDrawerEl && sceneDrawerEl.querySelector('.scene-thumb-card.active');
+      if (activeCard && typeof activeCard.scrollIntoView === 'function') {
+        try {
+          activeCard.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        } catch (e) {}
+      }
+    }
+  }
+
+  function toggleCarousel() {
+    if (!bottomCarouselBar) return;
+    const isHidden = bottomCarouselBar.classList.contains('hidden');
+    setCarouselVisible(isHidden);
+  }
+
+  if (btnToggleCarousel) {
+    btnToggleCarousel.addEventListener('click', toggleCarousel);
+  }
+  if (btnCloseCarousel) {
+    btnCloseCarousel.addEventListener('click', function () {
+      setCarouselVisible(false);
+    });
+  }
+  if (ctrlRowCarousel) {
+    ctrlRowCarousel.addEventListener('click', function () {
+      toggleCarousel();
+      closeControlsModalFn();
+    });
+  }
+
+  // Modal Triggers (Design c & Design d)
+  if (btnToggleDrawer) btnToggleDrawer.addEventListener('click', openSceneModal);
+  if (btnLocationPill) btnLocationPill.addEventListener('click', openSceneModal);
+  if (ctrlRowSceneList) ctrlRowSceneList.addEventListener('click', openSceneModal);
+  if (closeSceneListModal) closeSceneListModal.addEventListener('click', closeSceneModal);
+  if (sceneListModalBackdrop) {
+    sceneListModalBackdrop.addEventListener('click', function (e) {
+      if (e.target === sceneListModalBackdrop) closeSceneModal();
+    });
+  }
+
+  if (btnOpenControlsModal) btnOpenControlsModal.addEventListener('click', openControlsModal);
+  if (closeControlsModal) closeControlsModal.addEventListener('click', closeControlsModalFn);
+  if (controlsModalBackdrop) {
+    controlsModalBackdrop.addEventListener('click', function (e) {
+      if (e.target === controlsModalBackdrop) closeControlsModalFn();
     });
   }
 
@@ -819,16 +1004,6 @@
     });
   }
 
-  if (btnFullscreen) {
-    btnFullscreen.addEventListener('click', function () {
-      if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen().catch(function () {});
-      } else {
-        document.exitFullscreen().catch(function () {});
-      }
-    });
-  }
-
   // Keyboard navigation
   window.addEventListener('keydown', function (e) {
     if (!currentSceneData) return;
@@ -839,12 +1014,24 @@
     if (e.key === 'ArrowDown') view.setPitch(view.pitch() - 0.08);
     if (e.key === '+' || e.key === '=') view.setFov(Math.max(view.fov() - 0.1, 0.4));
     if (e.key === '-' || e.key === '_') view.setFov(Math.min(view.fov() + 0.1, 2.0));
-    if (e.key === 'Escape') closeInfoModal();
+    if (e.key === 'Escape') {
+      closeInfoModal();
+      closeControlsModalFn();
+      closeSceneModal();
+    }
   });
 
-  // Start Tour
+  // Start Tour (supports ?scene=<id> deep-link from Welcome Page)
   initSceneDrawer();
-  const startSceneId = data.startSceneId || (data.scenes[0] && data.scenes[0].id);
+  initSceneListModal();
+  let requestedSceneId = null;
+  try {
+    requestedSceneId = new URLSearchParams(window.location.search).get('scene');
+  } catch (e) {}
+  const startSceneId =
+    (requestedSceneId && scenesMap[requestedSceneId] ? requestedSceneId : null) ||
+    data.startSceneId ||
+    (data.scenes[0] && data.scenes[0].id);
   if (startSceneId) {
     switchScene(startSceneId);
   }
